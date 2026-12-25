@@ -25,6 +25,8 @@ async function getBooks(): Promise<Book[]> {
 
 export default async function BookshelfPage() {
   const books = await getBooks();
+  const finished = books.filter((b) => b.status === 'read').length;
+  const queued = books.filter((b) => b.status === 'to_read').length;
 
   return (
     <div>
@@ -33,7 +35,7 @@ export default async function BookshelfPage() {
         Bookshelf
       </h1>
       <p className="text-[15px] text-[var(--muted)] mb-1">
-        108 finished. 77 queued. Reading is how I build the model.
+        {finished} finished. {queued} queued. Reading is how I build the model.
       </p>
       <p className="text-[15px] text-[var(--muted)] mb-8">
         Books I&apos;ve read, and books I intend to.

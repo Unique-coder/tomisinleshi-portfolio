@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { Book } from '../../lib/schema';
 
-type Category = 'all' | 'mindset' | 'fiction';
+type Category = 'all' | 'mindset' | 'fiction' | '2027';
 type StatusFilter = 'all' | 'read' | 'reading' | 'to_read';
 type SortBy = 'title' | 'author';
 type ActiveFilter = null | 'finished' | 'reading' | 'to_read';
@@ -92,6 +93,26 @@ function FilterBtn({
   );
 }
 
+function BookSection({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="mb-8">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between min-h-[44px] text-left border-b border-[var(--border)] mb-2"
+      >
+        <span className="text-[12px] tracking-[0.1em] font-medium uppercase text-[var(--muted)]">{label}</span>
+        <ChevronDown
+          size={14}
+          className={`text-[var(--muted)] transition-transform duration-200 ${open ? '' : '-rotate-90'}`}
+        />
+      </button>
+      {open && children}
+    </div>
+  );
+}
+
 const Dot = () => <span className="text-[var(--muted)] text-[12px]">·</span>;
 
 export default function BookshelfClient({ books }: BookshelfClientProps) {
@@ -107,7 +128,9 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
   const filteredBooks = useMemo(() => {
     let result = [...books];
 
-    if (category !== 'all') {
+    if (category === '2027') {
+      result = result.filter((b) => b.targetYear === 2027);
+    } else if (category !== 'all') {
       result = result.filter((b) => b.category === category);
     }
 
@@ -155,6 +178,7 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
     setPage(1);
   };
 
+  const books2027 = useMemo(() => books.filter((b) => b.targetYear === 2027), [books]);
   const ongoingBooks = useMemo(() => books.filter((b) => b.status === 'reading'), [books]);
   const finishedCount = useMemo(() => books.filter((b) => b.status === 'read').length, [books]);
   const toReadCount = useMemo(() => books.filter((b) => b.status === 'to_read').length, [books]);
@@ -186,6 +210,16 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
             active={category === 'fiction'}
             onClick={() => { setCategory('fiction'); setActiveFilter('finished'); setPage(1); }}
           />
+          {books2027.length > 0 && (
+            <>
+              <Dot />
+              <FilterBtn
+                label="2027"
+                active={category === '2027'}
+                onClick={() => { setCategory('2027'); setStatusFilter('all'); setActiveFilter(null); setPage(1); }}
+              />
+            </>
+          )}
         </div>
 
         {/* Row 2: Status + Sort By (same line, sort pushed right) */}
@@ -242,17 +276,24 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
         <div>
           {/* ONGOING */}
           {ongoingBooks.length > 0 && (
-            <div className="mb-8">
-              <p className={`${labelClass} mb-3`}>ONGOING ({ongoingBooks.length})</p>
+            <BookSection label={`ONGOING (${ongoingBooks.length})`}>
               {ongoingBooks.map((b) => (
                 <BookRow key={b.id} book={b} />
               ))}
-            </div>
+            </BookSection>
+          )}
+
+          {/* BOOKS FOR 2027 */}
+          {books2027.length > 0 && (
+            <BookSection label={`BOOKS FOR 2027 (${books2027.length})`}>
+              {books2027.map((b) => (
+                <BookRow key={b.id} book={b} />
+              ))}
+            </BookSection>
           )}
 
           {/* FINISHED */}
-          <div className="mb-8">
-            <p className={`${labelClass} mb-3`}>FINISHED ({finishedCount})</p>
+          <BookSection label={`FINISHED (${finishedCount})`}>
             {CURATED_FINISHED.map((title) => {
               const book = books.find((b) => b.title === title);
               return (
@@ -274,11 +315,10 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
             >
               View all finished ({finishedCount})
             </button>
-          </div>
+          </BookSection>
 
           {/* TO READ */}
-          <div className="mb-8">
-            <p className={`${labelClass} mb-3`}>TO READ ({toReadCount})</p>
+          <BookSection label={`TO READ (${toReadCount})`}>
             {CURATED_TO_READ.map((title) => {
               const book = books.find((b) => b.title === title);
               return (
@@ -300,7 +340,7 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
             >
               View all to read ({toReadCount})
             </button>
-          </div>
+          </BookSection>
         </div>
       )}
 
