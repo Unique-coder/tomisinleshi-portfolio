@@ -121,12 +121,20 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
   const [sortBy, setSortBy] = useState<SortBy>('title');
   const [page, setPage] = useState(1);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>(null);
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
 
   const isDefaultView =
-    category === 'all' && statusFilter === 'all' && sortBy === 'title' && activeFilter === null;
+    category === 'all' && statusFilter === 'all' && sortBy === 'title' && activeFilter === null && !q;
 
   const filteredBooks = useMemo(() => {
     let result = [...books];
+
+    if (q) {
+      result = result.filter(
+        (b) => b.title.toLowerCase().includes(q) || (b.author ?? '').toLowerCase().includes(q)
+      );
+    }
 
     if (category === '2027') {
       result = result.filter((b) => b.targetYear === 2027);
@@ -156,7 +164,7 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
     }
 
     return result;
-  }, [books, category, statusFilter, sortBy, activeFilter]);
+  }, [books, category, statusFilter, sortBy, activeFilter, q]);
 
   const totalPages = Math.ceil(filteredBooks.length / ITEMS_PER_PAGE);
   const paginatedBooks = filteredBooks.slice(
@@ -187,6 +195,15 @@ export default function BookshelfClient({ books }: BookshelfClientProps) {
 
   return (
     <div>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+        placeholder="Search by title or author"
+        aria-label="Search books by title or author"
+        className="w-full min-h-[44px] mb-5 px-3 text-[16px] bg-transparent text-[var(--text)] placeholder:text-[var(--muted)] border border-[var(--border)] rounded-none outline-none focus:border-[var(--text)]"
+      />
+
       {/* ── Filter bars: 2 rows ── */}
       <div className="space-y-1 mb-7">
 
